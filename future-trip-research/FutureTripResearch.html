@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Future Trip Research | First Church of the Masochist</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #faf9f4; color: #26332b; font: 16px/1.55 system-ui, sans-serif; }
+main { width: min(1100px, 100% - 32px); margin: 40px auto; }
+h1 { font: 500 clamp(2.2rem, 6vw, 4rem)/1.08 Georgia, serif; margin: .25em 0 .55em; }
+a { color: #305942; text-underline-offset: .16em; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 18px 0; }
+input, button { font: inherit; }
+input[type=search] { padding: .45em .65em; width: min(320px, 100%); border: 1px solid #859588; border-radius: 6px; }
+button { cursor: pointer; color: #254333; background: #f2f5ec; border: 1px solid #bac7b9; border-radius: 5px; padding: .2em .55em; }
+button:hover { background: #e3ebda; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; background: #fffefb; }
+th, td { text-align: left; padding: 11px 12px; vertical-align: top; border-bottom: 1px solid #dde2d8; }
+th { background: #e8eee4; white-space: nowrap; }
+td:first-child { min-width: 190px; }
+td:nth-child(5) { min-width: 180px; }
+summary { cursor: pointer; }
+details p { white-space: pre-wrap; margin: .5em 0; }
+details ul { padding-inline-start: 1.2em; margin: .5em 0; }
+#map { min-height: 360px; height: min(52vh, 550px); border: 1px solid #ccd6c8; border-radius: 8px; background: #e9ede5; }
+#map-panel h2 { margin: .25em 0; }
+#map-panel p { margin: .3em 0 1em; }
+</style>
+</head>
+<body>
+<main>
+<a href="https://www.firstchurchofthemasochist.com/p/guides-and-articles.html">Guides &amp; Articles</a>
+<h1>Future Trip Research</h1>
+<section id="map-panel" aria-label="Selected trip route" hidden>
+  <h2 id="map-title"></h2>
+  <div id="map"></div>
+  <p id="map-message" role="status"></p>
+</section>
+<div class="controls">
+  <input id="search" type="search" aria-label="Search trips, notes, and links" placeholder="Search trips, notes, and links">
+  <label><input id="show-past" type="checkbox"> Show past trips</label>
+</div>
+<p id="list-message" role="status">Loading research trips…</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Trip research table">
+<table>
+<thead><tr>
+  <th scope="col" aria-sort="ascending"><button type="button" data-sort="name">Trip</button></th>
+  <th scope="col"><button type="button" data-sort="status">Status</button></th>
+  <th scope="col"><button type="button" data-sort="season">Season</button></th>
+  <th scope="col"><button type="button" data-sort="mileage">Miles</button></th>
+  <th scope="col">Notes &amp; links</th>
+  <th scope="col">Map</th>
+</tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+</main>
+<script>
+const archive = 'https://raw.githubusercontent.com/MattOnAMtn/MasochistAdventureMap/main/';
+const folders = {hike: 'hikes', paddle: 'paddles', dive: 'dives'};
+const byId = id => document.getElementById(id);
+const format = new Intl.NumberFormat('en-US');
+let research = [], past = [], pastRequest, listError = '';
+let sort = {key: 'name', direction: 1};
+let map, routeLayer, leafletRequest, selectedTrip;
+
+async function get(url, type = 'json') {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Request failed');
+  return response[type]();
+}
+
+function parseArchive(csv) {
+  const fields = Array.from(csv.matchAll(/(?:^|,|\r?\n)(?:"((?:[^"]|"")*)"|([^,\r\n]*))/g),
+    match => [match[0].startsWith('\n') || match[0].startsWith('\r\n'), (match[1] ?? match[2]).replaceAll('""', '"')]);
+  const rows = [];
+  for (const [newLine, value] of fields) {
+    if (newLine || !rows.length) rows.push([]);
+    rows.at(-1).push(value);
+  }
+  const today = new Date().toLocaleDateString('sv-SE');
+  return rows.slice(1).flatMap(([start, end, type, filename, miles, gain, , link]) => {
+    if (!start || !end || start >= today || end >= today || !folders[type] || !filename) return [];
+    return [{
+      name: filename.replace(/\.(json|gpx)$/i, ''),
+      status: 'Past trip',
+      mileage: miles && Number(miles.replaceAll(',', '')),
+      gainFeet: gain && Number(gain.replaceAll(',', '')),
+      track: archive + folders[type] + '/' + encodeURIComponent(filename),
+      links: link ? [{label: 'Trip link', url: link}] : [],
+      past: true
+    }];
+  });
+}
+
+function appendLinks(parent, links) {
+  const list = document.createElement('ul');
+  for (const {label, url} of links) {
+    if (!/^https?:\/\//i.test(url)) continue;
+    const item = list.appendChild(document.createElement('li'));
+    const anchor = item.appendChild(document.createElement('a'));
+    anchor.href = url;
+    anchor.textContent = label || url;
+  }
+  if (list.children.length) parent.append(list);
+}
+
+function render() {
+  const term = byId('search').value.trim().toLocaleLowerCase();
+  const trips = (byId('show-past').checked ? [...research, ...past] : [...research])
+    .filter(trip => [trip.name, trip.region, trip.note, trip.status, trip.season, ...trip.links.flatMap(link => [link.label, link.url])]
+      .join(' ').toLocaleLowerCase().includes(term))
+    .sort((a, b) => {
+      const left = a[sort.key] || '', right = b[sort.key] || '';
+      if (left === '' || right === '') return Number(left === '') - Number(right === '');
+      const comparison = sort.key === 'mileage' ? left - right : left.localeCompare(right);
+      return sort.direction * (comparison || a.name.localeCompare(b.name));
+    });
+  byId('rows').replaceChildren();
+  byId('list-message').textContent = listError || (trips.length ? '' : 'No trips match.');
+  for (const trip of trips) {
+    const row = byId('rows').insertRow();
+    row.insertCell().textContent = trip.region && trip.region !== trip.name ? trip.name + ' · ' + trip.region : trip.name;
+    row.insertCell().textContent = trip.status;
+    row.insertCell().textContent = trip.season || '—';
+    row.insertCell().textContent = trip.mileage ? format.format(trip.mileage) : '—';
+    const notes = row.insertCell();
+    if (trip.note || trip.links.length) {
+      const details = notes.appendChild(document.createElement('details'));
+      details.appendChild(document.createElement('summary')).textContent = trip.links.length
+        ? 'View details · ' + trip.links.length + (trip.links.length === 1 ? ' link' : ' links') : 'View note';
+      if (trip.note) details.appendChild(document.createElement('p')).textContent = trip.note;
+      appendLinks(details, trip.links);
+    } else {
+      notes.textContent = '—';
+    }
+    const action = row.insertCell();
+    if (trip.track) {
+      const button = action.appendChild(document.createElement('button'));
+      button.type = 'button';
+      button.textContent = 'View map';
+      button.setAttribute('aria-label', 'View map for ' + trip.name);
+      button.addEventListener('click', () => showRoute(trip));
+    }
+  }
+}
+
+function loadLeaflet() {
+  if (!leafletRequest) {
+    if (!document.querySelector('#leaflet-css')) {
+      const css = document.head.appendChild(document.createElement('link'));
+      css.id = 'leaflet-css';
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    }
+    leafletRequest = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.onload = () => resolve(window.L);
+      script.onerror = () => { script.remove(); reject(new Error('Map library unavailable')); };
+      document.head.append(script);
+    }).catch(error => { leafletRequest = undefined; throw error; });
+  }
+  return leafletRequest;
+}
+
+async function showRoute(trip) {
+  selectedTrip = trip;
+  byId('map-panel').hidden = false;
+  byId('map-title').textContent = trip.name;
+  byId('map-message').textContent = 'Loading route…';
+  byId('map-panel').scrollIntoView({block: 'start'});
+  try {
+    const [L, track] = await Promise.all([loadLeaflet(), get(trip.track)]);
+    if (trip !== selectedTrip) return;
+    if (!map) {
+      map = L.map('map', {scrollWheelZoom: false});
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+    }
+    if (routeLayer) routeLayer.remove();
+    const color = trip.past ? '#315e91' : '#b33c23';
+    if (track.type) {
+      routeLayer = L.geoJSON(track, {style: {color, weight: 4}});
+    } else if (track.waypoints) {
+      routeLayer = L.featureGroup(track.waypoints.map(({lat, lon}) => L.circleMarker([lat, lon], {color})));
+    } else {
+      routeLayer = L.polyline(track.segments || track.coordinates || track, {color, weight: 4});
+    }
+    const bounds = routeLayer.getBounds();
+    if (!bounds.isValid()) throw new Error('No route coordinates');
+    routeLayer.addTo(map);
+    map.fitBounds(bounds, {padding: [20, 20], maxZoom: 12});
+    byId('map-message').textContent = [trip.mileage && format.format(trip.mileage) + ' mi',
+      trip.gainFeet && format.format(trip.gainFeet) + ' ft gain'].filter(Boolean).join(' · ');
+  } catch {
+    if (trip !== selectedTrip) return;
+    if (routeLayer) routeLayer.remove();
+    byId('map-message').textContent = 'The route could not be loaded. Check the links for this trip.';
+  }
+}
+
+byId('search').addEventListener('input', render);
+document.querySelectorAll('[data-sort]').forEach(button => button.addEventListener('click', () => {
+  const key = button.dataset.sort;
+  sort = {key, direction: sort.key === key ? -sort.direction : 1};
+  document.querySelector('th[aria-sort]')?.removeAttribute('aria-sort');
+  button.closest('th').setAttribute('aria-sort', sort.direction === 1 ? 'ascending' : 'descending');
+  render();
+}));
+byId('show-past').addEventListener('change', async event => {
+  const checkbox = event.target;
+  if (!checkbox.checked) {
+    if (selectedTrip?.past) {
+      selectedTrip = undefined;
+      byId('map-panel').hidden = true;
+      if (routeLayer) routeLayer.remove();
+    }
+    listError = '';
+    render();
+    return;
+  }
+  checkbox.disabled = true;
+  listError = 'Loading past trips…';
+  render();
+  try {
+    pastRequest ||= get(archive + 'AdventureMapMetadata.csv', 'text').then(parseArchive);
+    past = await pastRequest;
+    listError = '';
+  } catch {
+    pastRequest = undefined;
+    checkbox.checked = false;
+    listError = 'Past trips could not be loaded. Check the box to try again.';
+  } finally {
+    checkbox.disabled = false;
+    render();
+  }
+});
+get('trips.json').then(trips => {research = trips; render();}).catch(() => {
+  listError = 'Research trips could not be loaded.';
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+[
+  {
+    "name": "Via Transilvanica",
+    "region": "Romania",
+    "status": "Highly motivated",
+    "season": "May–October",
+    "mileage": 865,
+    "gainFeet": 109000,
+    "note": "No dates set. The biggest constraint is available Schengen days. Compare the full Via Maior route with a shorter section once the travel window is clearer. Mileage and gain are estimates from the official GPX.",
+    "track": "via-transilvanica.json",
+    "links": [
+      {
+        "label": "Official map and GPX",
+        "url": "https://www.viatransilvanica.com/en/map"
+      },
+      {
+        "label": "Official Traveler’s Guide",
+        "url": "https://www.viatransilvanica.com/en/vt-guide"
+      },
+      {
+        "label": "EU short-stay calculator",
+        "url": "https://home-affairs.ec.europa.eu/policies/schengen/border-crossing/short-stay-calculator_en"
+      }
+    ]
+  },
+  {
+    "name": "Lycian Way",
+    "region": "Türkiye",
+    "status": "Researching",
+    "season": "",
+    "note": "",
+    "links": []
+  },
+  {
+    "name": "Missouri",
+    "region": "United States",
+    "status": "Researching",
+    "season": "",
+    "note": "",
+    "links": []
+  },
+  {
+    "name": "Cyprus",
+    "region": "Cyprus",
+    "status": "Researching",
+    "season": "",
+    "note": "",
+    "links": []
+  }
+]
