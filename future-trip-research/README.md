@@ -1,6 +1,6 @@
 # Future Trip Research
 
-Edit `trips.json` on GitHub to add or update a trip. Put its general note in
+Edit `FutureTripResearch.json` on GitHub to add or update a trip. Put its general note in
 `note` and add any number of `{"label": "...", "url": "https://..."}` entries
 to `links`. Leave either blank when there is nothing to share yet. Set `track`
 to a relative URL for a JSON track when one is available.

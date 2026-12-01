@@ -238,7 +238,7 @@ byId('show-past').addEventListener('change', async event => {
     render();
   }
 });
-get('trips.json').then(trips => {research = trips; render();}).catch(() => {
+get('FutureTripResearch.json').then(trips => {research = trips; render();}).catch(() => {
   listError = 'Research trips could not be loaded.';
   render();
 });
