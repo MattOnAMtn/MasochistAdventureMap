@@ -17,8 +17,10 @@ Interactive web map visualizing long-distance hikes, paddles, and dive trips. St
 ```
 ├── adventures.html              # Main app (~1,470 lines, all-in-one HTML/CSS/JS)
 ├── AdventureMapMetadata.csv     # Adventure metadata (synced from Google Sheets)
+├── AdventureMapFuturePlanning.csv # Future planning trips (Type,TrailName,Filename,Miles,Gain,Note)
 ├── BloggerPages/                # Blogger-embedded version
 │   └── AdventureMap.html
+├── future_planning/             # GeoJSON (.geojson / .json) tracks for future planning map
 ├── hikes/                       # GeoJSON + GPX trail data (~46 adventures)
 ├── paddles/                     # GeoJSON + GPX water route data (~14 adventures)
 └── dives/                       # Waypoint JSON + GPX dive data (~24 adventures)
