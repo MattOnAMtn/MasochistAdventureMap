@@ -6,8 +6,8 @@ StartDate,EndDate,Type,Filename,Mileage,Gain,Count,Link
 2027-05-25,2027-05-29,hike,2027 - Raad ny Foillan (Isle of Man).json,98,11400,,
 2027-05-13,2027-05-23,hike,2027 - Offa's Dyke Path (Wales).json,177,29800,,
 2027-03-28,2027-05-12,hike,2027 - Wales Coastal Path.json,870,8400,,
-2026-12-19,2027-01-03,dive,2027 - Cabo Pulmo Mexico Christmas New Years.json,,,,
-2026-12-19,2027-01-03,dive,2027 - Cozumel Mexico Christmas New Years.json,,,,
+2026-12-19,2026-12-24,dive,2027 - Cabo Pulmo Mexico Christmas New Years.json,0,0,8,https://www.youtube.com/playlist?list=PLeaH5DTIPAXQ
+2026-12-25,2027-01-01,dive,2027 - Cozumel Mexico Christmas New Years.json,0,0,20,https://www.youtube.com/playlist?list=PLeaH5DTIPAXQ
 2026-08-27,2026-10-05,hike,2026 - Michinoku Coastal Trail Japan.json,630,127000,,https://www.youtube.com/playlist?list=PLQVWXZr_0l1c
 2026-10-05,2026-10-10,hike,2026 - Fukushima Coastal Trail Japan.json,135.6,9000,,https://www.youtube.com/playlist?list=PLQVWXZr_0l1c
 2026-10-12,2026-11-20,hike,2026 - Tōkai Nature Trail Japan.json,731,181000,,https://www.youtube.com/playlist?list=PLY7KlkkSeEW0
